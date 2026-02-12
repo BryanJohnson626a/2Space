@@ -27,12 +27,12 @@ public partial class Camera : Node
     public SVector2 RelativePosition;
 
     // Distance to the edge of the screen in pixels.
-    private Rect2 screenBounds => GetViewport().GetVisibleRect();
+    public Rect2 ScreenBounds => GetViewport().GetVisibleRect();
     
-    private Vector2 screenCenter => screenBounds.Size / 2;
+    private Vector2 screenCenter => ScreenBounds.Size / 2;
 
     // Distance to the edge of the screen in meters.
-    private BoundingBox spaceBounds;
+    public BoundingBox SpaceBounds;
 
     public Vector2 panScreenDelta;
     public SVector2 panSpaceDelta;
@@ -86,17 +86,17 @@ public partial class Camera : Node
     {
         panSpaceDelta = CameraVectorToSpace(panScreenDelta);
         RelativePosition += panSpaceDelta;
-        spaceBounds = CameraRectToSpace(screenBounds);
+        SpaceBounds = CameraRectToSpace(ScreenBounds);
     }
 
     public bool IsInCamera(SVector2 position)
     {
-        return spaceBounds.Contains(position);
+        return SpaceBounds.Contains(position);
     }
 
     public bool IsInCamera(SVector2 position, double radius)
     {
-        return spaceBounds.Contains(position, radius);
+        return SpaceBounds.Contains(position, radius);
     }
 
     public float SpaceDistanceToCamera(double spaceDistance)
@@ -127,7 +127,7 @@ public partial class Camera : Node
 
     public Rect2 SpaceRectToCamera(BoundingBox spaceRect)
     {
-        return new Rect2(SpacePositionToCamera(spaceRect.Center), SpacePositionToCamera(spaceRect.Size));
+        return new Rect2(SpacePositionToCamera(spaceRect.Position), SpaceVectorToCamera(spaceRect.Size));
     }
 
     public double CameraDistanceToSpace(float screenDistance)
@@ -158,6 +158,6 @@ public partial class Camera : Node
 
     public BoundingBox CameraRectToSpace(Rect2 screenRect)
     {
-        return new BoundingBox(CameraPointToSpace(screenRect.Position), CameraPointToSpace(screenRect.Size));
+        return new BoundingBox(CameraPointToSpace(screenRect.Position), CameraVectorToSpace(screenRect.Size));
     }
 }

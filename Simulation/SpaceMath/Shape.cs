@@ -326,15 +326,22 @@ public class LineSegment : Shape
 
 public class BoundingBox : Shape
 {
-    public sealed override SVector2 Center { get; set; }
+    public sealed override SVector2 Center
+    {
+        get => Position + Size / 2;
+        set => Position = value - Size / 2;
+    }
 
-    // Distance from the center to the top-right corner.
+    // The top left point of the bounding box.
+    public SVector2 Position;
+
+    // The size (height/width) of the box.
     public SVector2 Size;
-
-    public SVector2 TopRight => new SVector2(Center.X + Size.X, Center.Y + Size.Y);
-    public SVector2 TopLeft => new SVector2(Center.X - Size.X, Center.Y + Size.Y);
-    public SVector2 BottomLeft => new SVector2(Center.X - Size.X, Center.Y - Size.Y);
-    public SVector2 BottomRight => new SVector2(Center.X + Size.X, Center.Y - Size.Y);
+    
+    public SVector2 TopLeft => Position;
+    public SVector2 BottomRight => Position + Size;
+    public SVector2 TopRight => new (Position.X + Size.X, Position.Y);
+    public SVector2 BottomLeft => new (Position.X , Position.Y + Size.Y);
 
     protected override bool drawFill => false;
 
@@ -342,26 +349,26 @@ public class BoundingBox : Shape
 
     protected override int drawResolution => 4;
 
-    public BoundingBox(SVector2 center, SVector2 size)
+    public BoundingBox(SVector2 position, SVector2 size)
     {
-        Center = center;
+        Position = position;
         Size = size;
     }
 
     public override bool Contains(SVector2 point)
     {
-        return point.X >= Center.X - Size.X &&
-               point.X <= Center.X + Size.X &&
-               point.Y >= Center.Y - Size.Y &&
-               point.Y <= Center.Y + Size.Y;
+        return point.X >= Position.X &&
+               point.X <= Position.X + Size.X &&
+               point.Y >= Position.Y &&
+               point.Y <= Position.Y + Size.Y;
     }
 
     public override bool Contains(SVector2 point, double radius)
     {
-        return point.X >= Center.X - Size.X - radius &&
-               point.X <= Center.X + Size.X + radius &&
-               point.Y >= Center.Y - Size.Y - radius &&
-               point.Y <= Center.Y + Size.Y + radius;
+        return point.X >= Position.X - radius &&
+               point.X <= Position.X + Size.X + radius &&
+               point.Y >= Position.Y - radius &&
+               point.Y <= Position.Y + Size.Y + radius;
     }
 
     public override SVector2[] GetPoints(int resolution)
@@ -468,7 +475,7 @@ public class Ellipse : Shape
     public SVector2 LeftTip => Center + new SVector2(-SemiMajorAxis, 0).Rotated(Rotation - Math.PI / 2);
     public SVector2 RightTip => Center + new SVector2(SemiMajorAxis, 0).Rotated(Rotation - Math.PI / 2);
     public Angle Rotation;
-    public double FocusDistance {get; private set;}
+    public double FocusDistance { get; private set; }
 
     protected override double drawRadius => MajorAxis;
     protected override int drawResolution => 100;

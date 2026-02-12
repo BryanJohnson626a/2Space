@@ -61,12 +61,12 @@ public partial class DebugUI : Control
 
         if (Ship != null)
         {
-            s += $"Altitude: {DistanceString(Ship.Altitude)}\n";
-            s += $"Speed: {SpeedString(Ship.RelativeVelocityMagnitude())}\n";
-            s += $"Rotation: {Math.Round(Ship.AbsoluteRotationVelocity, 2)} rad/s\n";
-            s += $"Heading: {Math.Round(Ship.AbsoluteRotation, 2)} rad\n";
-            s += $"Influencing Body: {Ship.NearestBody.Name}\n";
-            s += $"\n";
+            //s += $"Altitude: {DistanceString(Ship.Altitude)}\n";
+            //s += $"Speed: {SpeedString(Ship.RelativeVelocityMagnitude())}\n";
+            //s += $"Rotation: {Math.Round(Ship.AbsoluteRotationVelocity, 2)} rad/s\n";
+            //s += $"Heading: {Math.Round(Ship.AbsoluteRotation, 2)} rad\n";
+            //s += $"Influencing Body: {Ship.NearestBody.Name}\n";
+            //s += $"\n";
             
             //s += $"Absolute Speed: {SpeedString(Ship.AbsoluteVelocity.Length())}\n";
             //s += $"Moon Speed: {SpeedString(moon.AbsoluteVelocity.Length())}\n";
@@ -74,11 +74,11 @@ public partial class DebugUI : Control
             //s += $"Moon Relative: {SpeedString(moon.AbsoluteVelocity.Length() - earth.AbsoluteVelocity.Length())}\n";
             //s += $"\n";
             
-            s += $"Sun Gravity: {AccelerationString(sun.GravityAtPoint(Ship.AbsolutePosition).Length())}\n";
-            s += $"Earth Gravity: {AccelerationString(earth.GravityAtPoint(Ship.AbsolutePosition).Length())}\n";
-            s += $"Moon Gravity: {AccelerationString(moon.GravityAtPoint(Ship.AbsolutePosition).Length())}\n";
-            s += $"Local Gravity: {AccelerationString(SolarSystem.GravityAtPoint(Ship.NearestBody, Ship.AbsolutePosition).Length())}\n";
-            s += $"\n";
+            //s += $"Sun Gravity: {AccelerationString(sun.GravityAtPoint(Ship.AbsolutePosition).Length())}\n";
+            //s += $"Earth Gravity: {AccelerationString(earth.GravityAtPoint(Ship.AbsolutePosition).Length())}\n";
+            //s += $"Moon Gravity: {AccelerationString(moon.GravityAtPoint(Ship.AbsolutePosition).Length())}\n";
+            //s += $"Local Gravity: {AccelerationString(SolarSystem.GravityAtPoint(Ship.NearestBody, Ship.AbsolutePosition).Length())}\n";
+            //s += $"\n";
 
             SimulatedOrbit orbit = PlayerShipNode.ShipTrajectory.Orbit;
             if (orbit != null)
@@ -111,10 +111,12 @@ public partial class DebugUI : Control
             //s += $"Mouse Screen Delta: {mouseDelta.Length()}\n";
             s += $"\n";
             
-            //var camPos = space.Camera.AbsolutePosition;
-            //var camRel = space.Camera.RelativePosition;
-            //var delAbs = space.Camera.panSpaceDelta;
-            //var delScr = space.Camera.panScreenDelta;
+            var camPos = space.Camera.AbsolutePosition;
+            var camRel = space.Camera.RelativePosition;
+            var delAbs = space.Camera.panSpaceDelta;
+            var delScr = space.Camera.panScreenDelta;
+            var spaceBounds = space.Camera.SpaceBounds;
+            var screenBounds = space.Camera.ScreenBounds;
             
             //s += $"Camera Position X: {DistanceString(camPos.X)}\n";
             //s += $"Camera Position Y: {DistanceString(camPos.Y)}\n";
@@ -124,6 +126,14 @@ public partial class DebugUI : Control
             //s += $"Camera Space Delta Y: {DistanceString(delAbs.Y)}\n";
             //s += $"Camera Screen Delta X: {DistanceString(delScr.X)}\n";
             //s += $"Camera Screen Delta Y: {DistanceString(delScr.Y)}\n";
+            //s += $"Camera Space Bounds Center X: {DistanceString(spaceBounds.Center.X)}\n";
+            //s += $"Camera Space Bounds Center Y: {DistanceString(spaceBounds.Center.Y)}\n";
+            //s += $"Camera Space Bounds Size X: {DistanceString(spaceBounds.Size.X)}\n";
+            //s += $"Camera Space Bounds Size Y: {DistanceString(spaceBounds.Size.Y)}\n";
+            //s += $"Camera Screen Bounds Center X: {screenBounds.Position.X} px\n";
+            //s += $"Camera Screen Bounds Center Y: {screenBounds.Position.Y} px\n";
+            //s += $"Camera Screen Bounds Size X: {screenBounds.Size.X} px\n";
+            //s += $"Camera Screen Bounds Size Y: {screenBounds.Size.Y} px\n";
             //s += $"\n";
         }
 

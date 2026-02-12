@@ -13,10 +13,15 @@ public partial class SpaceScene : CanvasLayer
     public Spacecraft PlayerShip;
     public List<Planet> Planets;
 
+
     public SimulationManager sim { get; private set; }
 
     public int TimeWarpLevel { get; private set; } = 0;
     public readonly List<int> TimeWarpLevels = [1, 5, 10, 60, 600, 3600, 36000, 86400];
+
+    private PackedScene planetScene;
+    private List<int> activePlanetIndices;
+    private List<int> inactivePlanetIndices;
 
 
     public override void _EnterTree()
@@ -52,20 +57,37 @@ public partial class SpaceScene : CanvasLayer
         // 0.00002 See orbit around Earth.
         // 0.0000007 See Moon from Earth.
         Camera.Zoom = 0.00002;
-        
+
         // Initialize simulation and solar system.
         sim.Initialize();
         StellarBody earth = sim.SolarSystem.GetBody("Earth");
         StellarBody moon = sim.SolarSystem.GetBody("Moon");
 
         Planets = new();
-        var scene = GD.Load<PackedScene>("res://Game/Planet.tscn");
+        inactivePlanetIndices = new();
+        activePlanetIndices = new();
+        planetScene = GD.Load<PackedScene>("res://Game/Planet.tscn");
+        ArgumentNullException.ThrowIfNull(planetScene);
+
+        int i = 0;
         foreach (var planet in sim.SolarSystem.Planets)
         {
-            var p = scene.Instantiate<Planet>();
+            var p = planetScene.Instantiate<Planet>();
             p.Initialize(planet);
-            AddChild(p);
             Planets.Add(p);
+            if (Camera.IsInCamera(p.StellarObject.AbsolutePositionAtTime(sim.SolarSystem.CurrentTime), p.StellarObject.SurfaceRadius))
+            {
+                activePlanetIndices.Add(i);
+                GD.Print($"{Planets[i].Name} is active.");
+                AddChild(p);
+            }
+            else
+            {
+                inactivePlanetIndices.Add(i);
+                GD.Print($"{Planets[i].Name} is inactive.");
+            }
+
+            i++;
         }
 
         // Initialize player ship
@@ -94,9 +116,43 @@ public partial class SpaceScene : CanvasLayer
         base._Process(delta);
         HandleInput();
         PlayerShip.Update(Camera, sim.SolarSystem.CurrentTime);
-        foreach (var planet in Planets)
+
+        List<int> inactiveNew = new();
+        List<int> activeNew = new();
+        foreach (int i in inactivePlanetIndices)
         {
-            planet.Update(Camera);
+            if (Camera.IsInCamera(Planets[i].StellarObject.AbsolutePositionAtTime(sim.SolarSystem.CurrentTime), Planets[i].StellarObject.SurfaceRadius))
+            {
+                activeNew.Add(i);
+                GD.Print($"Activating {Planets[i].Name}");
+                AddChild(Planets[i]);
+            }
+            else
+            {
+                inactiveNew.Add(i);
+            }
+        }
+
+        foreach (int i in activePlanetIndices)
+        {
+            if (Camera.IsInCamera(Planets[i].StellarObject.AbsolutePositionAtTime(sim.SolarSystem.CurrentTime), Planets[i].StellarObject.SurfaceRadius))
+            {
+                activeNew.Add(i);
+            }
+            else
+            {
+                inactiveNew.Add(i);
+                GD.Print($"Deactivating {Planets[i].Name}");
+                RemoveChild(Planets[i]);
+            }
+        }
+
+        activePlanetIndices = activeNew;
+        inactivePlanetIndices = inactiveNew;
+
+        foreach (int i in activePlanetIndices)
+        {
+            Planets[i].Update(Camera);
         }
     }
 
