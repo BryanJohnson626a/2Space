@@ -1,0 +1,13 @@
+[gd_scene load_steps=2 format=3 uid="uid://blfw4aaslsjtd"]
+
+[ext_resource type="Script" uid="uid://bjqndgp3gtcim" path="res://Game/TrajectoryVisual.cs" id="1_tjcy8"]
+
+[node name="TrajectoryVisual" type="Node2D"]
+top_level = true
+script = ExtResource("1_tjcy8")
+
+[node name="OrbitPath" type="Line2D" parent="."]
+width = 3.0
+default_color = Color(0, 1, 1, 1)
+
+[node name="Apoapsis" type="Sprite2D" parent="."]

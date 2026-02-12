@@ -1,0 +1,36 @@
+[gd_scene load_steps=3 format=3 uid="uid://btk7mq8h6w62v"]
+
+[ext_resource type="Script" uid="uid://cqu7by0raw66u" path="res://Game/Spacecraft.cs" id="1_fcbvv"]
+[ext_resource type="PackedScene" uid="uid://blfw4aaslsjtd" path="res://Game/TrajectoryVisual.tscn" id="2_hkpcv"]
+
+[node name="Spacecraft" type="RigidBody2D"]
+script = ExtResource("1_fcbvv")
+
+[node name="ShipTrajectory" parent="." instance=ExtResource("2_hkpcv")]
+
+[node name="EngineTrail" type="Polygon2D" parent="."]
+position = Vector2(0, 11)
+color = Color(1, 0.87451, 0.317647, 1)
+polygon = PackedVector2Array(-2, 0, 2, 0, 0, 15)
+
+[node name="ThrusterRightTrail" type="Polygon2D" parent="."]
+position = Vector2(-4, 0)
+color = Color(1, 0.87451, 0.317647, 1)
+polygon = PackedVector2Array(0, -1, 0, 1, -6, 0)
+
+[node name="ThrusterLeftTrail" type="Polygon2D" parent="."]
+position = Vector2(4, 0)
+color = Color(1, 0.87451, 0.317647, 1)
+polygon = PackedVector2Array(0, -1, 0, 1, 6, 0)
+
+[node name="ThrusterUpTrail" type="Polygon2D" parent="."]
+position = Vector2(0, -14)
+color = Color(1, 0.87451, 0.317647, 1)
+polygon = PackedVector2Array(1, 0, -1, 0, 0, -7)
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="."]
+polygon = PackedVector2Array(-4, -10, 0, -18, 4, -10, 5, 13, -5, 13)
+
+[node name="Body" type="Polygon2D" parent="."]
+color = Color(0.74558, 0.74558, 0.74558, 1)
+polygon = PackedVector2Array(-4, -10, 0, -18, 4, -10, 5, 12, 4, 13, 0, 11, -4, 13, -5, 12)

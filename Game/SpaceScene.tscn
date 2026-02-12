@@ -1,0 +1,34 @@
+[gd_scene load_steps=5 format=3 uid="uid://djdnxqvkao6tj"]
+
+[ext_resource type="Script" uid="uid://dldd088vkb2fj" path="res://Game/SpaceScene.cs" id="1_trvee"]
+[ext_resource type="PackedScene" uid="uid://btk7mq8h6w62v" path="res://Game/Spacecraft.tscn" id="2_cdxjg"]
+[ext_resource type="Script" uid="uid://bbkel07isy3ha" path="res://Game/Camera.cs" id="3_earw5"]
+[ext_resource type="Script" uid="uid://bmuebbotkswsv" path="res://Debug/DebugUI.cs" id="4_p18wp"]
+
+[node name="SpaceScene" type="CanvasLayer"]
+script = ExtResource("1_trvee")
+
+[node name="PlayerShip" parent="." instance=ExtResource("2_cdxjg")]
+gravity_scale = 0.0
+
+[node name="Camera" type="Camera2D" parent="."]
+script = ExtResource("3_earw5")
+
+[node name="DebugUI" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("4_p18wp")
+
+[node name="DebugText" type="RichTextLabel" parent="DebugUI"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 10.0
+offset_top = 10.0
+offset_right = 1142.0
+offset_bottom = 639.0
+fit_content = true
+metadata/_edit_use_anchors_ = true

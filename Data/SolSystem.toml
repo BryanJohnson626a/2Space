@@ -1,0 +1,114 @@
+
+#[[bodies]]
+#Name = ""				# 
+#Parent = ""			# The body this one orbits around.
+#Mass =					# Kilograms
+#SurfaceRadius =		# Meters
+#OrbitalPeriod =		# Days
+#Apoapsis =				# Meters
+#Periapsis =			# Meters
+#OrbitalRotation =		# Radians
+
+# There must be exactly one main body per system.
+# To mark the main body, the Parent field should be "MainBody".
+# Bodies should be in order, with satellites coming after the body they orbit.
+
+[[bodies]]
+Name = "Sun"
+Parent = "MainBody"
+Mass = 1.989e30
+SurfaceRadius = 6.957e8
+OrbitalPeriod = 0
+Apoapsis =  0
+Periapsis = 0
+OrbitalRotation = 0	
+
+[[bodies]]
+Name = "Mercury"
+Parent = "Sun"
+Mass = 3.3011e23
+SurfaceRadius = 2.4397e6
+OrbitalPeriod = 87.9691
+Apoapsis = 69820e6
+Periapsis = 46000e6
+OrbitalRotation = 0
+
+[[bodies]]
+Name = "Venus"
+Parent = "Sun"
+Mass = 4.86731e24
+SurfaceRadius = 6.0518e6
+OrbitalPeriod = 224.701
+Apoapsis = 108940e6
+Periapsis = 107500e6
+OrbitalRotation = 0
+
+[[bodies]]
+Name = "Earth"
+Parent = "Sun"
+Mass = 5.97217e24
+SurfaceRadius = 6.371e6
+OrbitalPeriod = 365.256363004
+Apoapsis = 152097597e3
+Periapsis = 147098450e3
+OrbitalRotation = 0
+
+[[bodies]]
+Name = "Moon"
+Parent = "Earth"
+Mass = 7.346e22
+SurfaceRadius = 1.7374e6
+OrbitalPeriod =  27.321661
+Apoapsis = 405.4e6
+Periapsis = 362.6e6
+OrbitalRotation = 0
+
+[[bodies]]
+Name = "Mars"
+Parent = "Sun"
+Mass = 6.4171e23
+SurfaceRadius = 3.3895e6
+OrbitalPeriod = 686.980
+Apoapsis = 249300e6
+Periapsis = 206700e6
+OrbitalRotation = 0
+
+[[bodies]]
+Name = "Jupiter"
+Parent = "Sun"
+Mass = 1.898125e27
+SurfaceRadius = 6.9886e7
+OrbitalPeriod = 4332.59
+Apoapsis = 816400e6
+Periapsis = 740600e6
+OrbitalRotation = 0
+
+[[bodies]]
+Name = "Saturn"
+Parent = "Sun"
+Mass = 5.68317e26
+SurfaceRadius = 5.8232e7
+OrbitalPeriod = 10755.70
+Apoapsis = 1514000e6
+Periapsis = 1353000e6
+OrbitalRotation = 0
+
+[[bodies]]
+Name = "Uranus"
+Parent = "Sun"
+Mass = 8.68099e25
+SurfaceRadius = 2.5362e7
+OrbitalPeriod = 30688.5
+Apoapsis = 3006000e6
+Periapsis = 2736000e6
+OrbitalRotation = 0
+
+[[bodies]]
+Name = "Neptune"
+Parent = "Sun"
+Mass = 1.024092e26
+SurfaceRadius = 2.4622e7
+OrbitalPeriod = 60195
+Apoapsis = 4537000e6
+Periapsis = 4460000e6
+OrbitalRotation = 0

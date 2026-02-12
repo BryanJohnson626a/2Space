@@ -1,0 +1,54 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# Godot-generated folders
+.import/
+.godot/
+
+# Godot export and temporary files
+export_presets.cfg
+*.tmp
+*.temp
+
+# Godot cache
+*.import
+
+# Build artifacts
+*.mono/
+*.mono-temp/
+*.vs/
+*.vscode/
+*.idea/
+*.csproj.old
+*.user
+*.db
+
+# OS-specific
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Editor logs and crash dumps
+*.log
+*.stackdump
+
+# Node-based editor (like Visual Studio Code) backup files
+*.bak
+*.swp
+*.swo
+*.orig
+
+# Other common temporary files
+*.bak
+*.backup
+*.old.*
+*.old
+*.save
+*.swp
+*.tmp
+*.temp
+
+# Game Build folders
+/Build/
