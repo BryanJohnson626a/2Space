@@ -17,6 +17,7 @@ config/icon="res://Assets/icon.svg"
 
 [autoload]
 
+Draw="*res://Debug/Draw.cs"
 GlobalInput="*res://Game/Input.cs"
 
 [dotnet]

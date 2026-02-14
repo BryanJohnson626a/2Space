@@ -5,15 +5,15 @@ using System.Collections.Generic;
 namespace Space.Game;
 
 using Simulation;
+using Simulation.SpaceMath.Shapes;
 
 public partial class SpaceScene : CanvasLayer
 {
     private static SpaceScene Instance { get; set; }
-    public Camera Camera { get; private set; }
+    
+    public Camera MainCamera;
     public Spacecraft PlayerShip;
     public List<Planet> Planets;
-
-
     public SimulationManager sim { get; private set; }
 
     public int TimeWarpLevel { get; private set; } = 0;
@@ -48,16 +48,6 @@ public partial class SpaceScene : CanvasLayer
     {
         sim = new();
 
-        // Initialize camera
-        Camera = GetNode<Camera>("Camera");
-        ArgumentNullException.ThrowIfNull(Camera);
-
-        // 0.001 See surface from low orbit.
-        // 0.0001 See orbit around the Moon.
-        // 0.00002 See orbit around Earth.
-        // 0.0000007 See Moon from Earth.
-        Camera.Zoom = 0.00002;
-
         // Initialize simulation and solar system.
         sim.Initialize();
         StellarBody earth = sim.SolarSystem.GetBody("Earth");
@@ -68,25 +58,14 @@ public partial class SpaceScene : CanvasLayer
         activePlanetIndices = new();
         planetScene = GD.Load<PackedScene>("res://Game/Planet.tscn");
         ArgumentNullException.ThrowIfNull(planetScene);
-
+        
         int i = 0;
         foreach (var planet in sim.SolarSystem.Planets)
         {
             var p = planetScene.Instantiate<Planet>();
             p.Initialize(planet);
             Planets.Add(p);
-            if (Camera.IsInCamera(p.StellarObject.AbsolutePositionAtTime(sim.SolarSystem.CurrentTime), p.StellarObject.SurfaceRadius))
-            {
-                activePlanetIndices.Add(i);
-                GD.Print($"{Planets[i].Name} is active.");
-                AddChild(p);
-            }
-            else
-            {
-                inactivePlanetIndices.Add(i);
-                GD.Print($"{Planets[i].Name} is inactive.");
-            }
-
+            inactivePlanetIndices.Add(i);
             i++;
         }
 
@@ -106,7 +85,17 @@ public partial class SpaceScene : CanvasLayer
         // 1566 = low moon circular orbit speed.
         //PlayerShip.PlaceInOrbit(moon, 2000000, 0, 1566);
 
-        Camera.ReferenceFrame = PlayerShip.shipState;
+
+        // Initialize camera
+        MainCamera = GetNode<Camera>("Camera");
+        ArgumentNullException.ThrowIfNull(MainCamera);
+        MainCamera.ReferenceFrame = PlayerShip.shipState;
+
+        // 0.001 See surface from low orbit.
+        // 0.0001 See orbit around the Moon.
+        // 0.00002 See orbit around Earth.
+        // 0.0000007 See Moon from Earth.
+        MainCamera.Zoom = 0.00002;
 
         GD.Print("Space Ready!");
     }
@@ -115,13 +104,13 @@ public partial class SpaceScene : CanvasLayer
     {
         base._Process(delta);
         HandleInput();
-        PlayerShip.Update(Camera, sim.SolarSystem.CurrentTime);
-
+        PlayerShip.Update(MainCamera, sim.SolarSystem.CurrentTime);
+        
         List<int> inactiveNew = new();
         List<int> activeNew = new();
         foreach (int i in inactivePlanetIndices)
         {
-            if (Camera.IsInCamera(Planets[i].StellarObject.AbsolutePositionAtTime(sim.SolarSystem.CurrentTime), Planets[i].StellarObject.SurfaceRadius))
+            if (MainCamera.IsInCamera(Planets[i].StellarObject))
             {
                 activeNew.Add(i);
                 GD.Print($"Activating {Planets[i].Name}");
@@ -135,7 +124,7 @@ public partial class SpaceScene : CanvasLayer
 
         foreach (int i in activePlanetIndices)
         {
-            if (Camera.IsInCamera(Planets[i].StellarObject.AbsolutePositionAtTime(sim.SolarSystem.CurrentTime), Planets[i].StellarObject.SurfaceRadius))
+            if (MainCamera.IsInCamera(Planets[i].StellarObject))
             {
                 activeNew.Add(i);
             }
@@ -152,7 +141,7 @@ public partial class SpaceScene : CanvasLayer
 
         foreach (int i in activePlanetIndices)
         {
-            Planets[i].Update(Camera);
+            Planets[i].Update(MainCamera);
         }
     }
 

@@ -6,8 +6,9 @@ using Godot;
 namespace Space.Game;
 
 using Simulation.SpaceMath;
+using Simulation.SpaceMath.Shapes;
 
-public partial class Camera : Node
+public partial class Camera : Node2D
 {
     // The object that defines the camera's current reference frame.
     // It will move with this object as it travels through space.
@@ -21,18 +22,18 @@ public partial class Camera : Node
     public double Zoom = 1;
 
     // The point in space that the camera is currently centered on.
-    public SVector2 AbsolutePosition => ReferencePosition + RelativePosition;
+    public SVector2 SpacePosition => ReferencePosition + RelativePosition;
 
     // The offset from the reference frame.
     public SVector2 RelativePosition;
 
     // Distance to the edge of the screen in pixels.
     public Rect2 ScreenBounds => GetViewport().GetVisibleRect();
-    
-    private Vector2 screenCenter => ScreenBounds.Size / 2;
+
+    private Vector2 ScreenPosition => ScreenBounds.Size * 0.5f;
 
     // Distance to the edge of the screen in meters.
-    public BoundingBox SpaceBounds;
+    public BoundingBox SpaceBounds => CameraRectToSpace(ScreenBounds);
 
     public Vector2 panScreenDelta;
     public SVector2 panSpaceDelta;
@@ -40,12 +41,23 @@ public partial class Camera : Node
 
     private double zoomSpeed = 1.1;
 
+    public Camera()
+    {
+        GD.Print("Camera constructor");
+    }
+
     public override void _Ready()
     {
-        Update();
+        UpdateTransform();
     }
 
     public override void _Process(double delta)
+    {
+        UpdateInput();
+        UpdateTransform();
+    }
+
+    private void UpdateInput()
     {
         panScreenDelta = Vector2.Zero;
 
@@ -65,28 +77,30 @@ public partial class Camera : Node
             ZoomToMouse(1 / zoomSpeed);
             //GD.Print(zoom);
         }
+    }
 
-        Update();
+    private void UpdateTransform()
+    {
+        panSpaceDelta = CameraVectorToSpace(panScreenDelta);
+        RelativePosition += panSpaceDelta;
     }
 
     private void ZoomToMouse(double delta)
     {
         if (RelativePosition != SVector2.Zero)
         {
-            var screenPos = SpacePositionToCamera(AbsolutePosition);
+            var screenPos = SpacePositionToCamera(SpacePosition);
             var mousePos = Input.Instance.CurrentState.MousePosition;
             var newScreenPos = mousePos - (mousePos - screenPos) / (float)delta;
-            RelativePosition = CameraPointToSpace(newScreenPos) - ReferencePosition;
+            RelativePosition = CameraPositionToSpace(newScreenPos) - ReferencePosition;
         }
 
         Zoom *= delta;
     }
 
-    private void Update()
+    public bool IsInCamera(Simulation.StellarBody body)
     {
-        panSpaceDelta = CameraVectorToSpace(panScreenDelta);
-        RelativePosition += panSpaceDelta;
-        SpaceBounds = CameraRectToSpace(ScreenBounds);
+        return IsInCamera(body.AbsolutePosition, body.SurfaceRadius);
     }
 
     public bool IsInCamera(SVector2 position)
@@ -106,7 +120,11 @@ public partial class Camera : Node
 
     public Vector2 SpacePositionToCamera(SVector2 spacePosition)
     {
-        return (Vector2)((spacePosition - AbsolutePosition) * Zoom) + screenCenter;
+        var a = (SVector2)(spacePosition - SpacePosition);
+        var b = a * Zoom;
+        var c = (Vector2)b + ScreenPosition;
+        return c;
+        //return (Vector2)((spacePosition - SpacePosition) * Zoom) + ScreenPosition;
     }
 
     public Vector2 SpaceVectorToCamera(SVector2 spaceVector)
@@ -135,9 +153,13 @@ public partial class Camera : Node
         return screenDistance / Zoom;
     }
 
-    public SVector2 CameraPointToSpace(Vector2 screenPoint)
+    public SVector2 CameraPositionToSpace(Vector2 screenPoint)
     {
-        return (SVector2)(screenPoint - screenCenter) / Zoom + AbsolutePosition;
+        var a = (SVector2)(screenPoint - ScreenPosition);
+        var b = a / Zoom;
+        var c = b + SpacePosition;
+        return c;
+        //return (SVector2)(screenPoint - screenCenter) / Zoom + AbsolutePosition;
     }
 
     public SVector2 CameraVectorToSpace(Vector2 screenVector)
@@ -158,6 +180,6 @@ public partial class Camera : Node
 
     public BoundingBox CameraRectToSpace(Rect2 screenRect)
     {
-        return new BoundingBox(CameraPointToSpace(screenRect.Position), CameraVectorToSpace(screenRect.Size));
+        return new BoundingBox(CameraPositionToSpace(screenRect.Position), CameraVectorToSpace(screenRect.Size));
     }
 }

@@ -5,17 +5,16 @@ namespace Space.Game;
 
 using Simulation;
 using Simulation.SpaceMath;
+using Simulation.SpaceMath.Shapes;
 
 public partial class Planet : Node2D
 {
     public StellarBody StellarObject { get; private set; }
-    public Line2D PlanetSurface { get; private set; }
+    public Polygon2D PlanetSurface { get; private set; }
     public Line2D SphereOfInfluence { get; private set; }
 
     private Circle surfaceCircle;
     private Circle influenceCircle;
-
-    private Color color = Colors.White;
 
     public void Initialize(StellarBody stellarObject)
     {
@@ -27,14 +26,12 @@ public partial class Planet : Node2D
         StellarObject = stellarObject;
         Name = stellarObject.Name;
 
-        PlanetSurface = GetNode<Line2D>("PlanetSurface");
+        PlanetSurface = GetNode<Polygon2D>("PlanetSurface");
         ArgumentNullException.ThrowIfNull(PlanetSurface);
         SphereOfInfluence = GetNode<Line2D>("SphereOfInfluence");
         ArgumentNullException.ThrowIfNull(SphereOfInfluence);
 
         surfaceCircle = new Circle(SVector2.Zero, StellarObject.SurfaceRadius);
-
-        surfaceCircle.Color = color;
 
         if (Double.IsFinite(StellarObject.InfluenceRadius))
         {
@@ -61,10 +58,9 @@ public partial class Planet : Node2D
 
     private void UpdateSurface(Camera camera)
     {
-        var spacePoints = surfaceCircle.GetPoints(100);
+        var spacePoints = surfaceCircle.GetPointsEpsilon(camera.CameraDistanceToSpace(1));
         var screenPoints = camera.SpaceVectorsToCamera(spacePoints);
-        PlanetSurface.Points = screenPoints;
-        PlanetSurface.QueueRedraw();
+        PlanetSurface.SetPolygon(screenPoints);
     }
 
     private void UpdateSphereOfInfluence(Camera camera)
@@ -73,8 +69,7 @@ public partial class Planet : Node2D
         {
             var spacePoints = influenceCircle.GetPoints(100);
             var screenPoints = camera.SpaceVectorsToCamera(spacePoints);
-            SphereOfInfluence.Points = screenPoints;
-            PlanetSurface.QueueRedraw();
+            SphereOfInfluence.SetPoints(screenPoints);
         }
     }
 }

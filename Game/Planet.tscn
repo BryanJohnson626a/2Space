@@ -5,9 +5,9 @@
 [node name="Planet" type="Node2D"]
 script = ExtResource("1_5b2sa")
 
-[node name="PlanetSurface" type="Line2D" parent="."]
-width = 3.0
-default_color = Color(0.172549, 1, 0.145098, 1)
+[node name="PlanetSurface" type="Polygon2D" parent="."]
+color = Color(1, 0.207843, 1, 1)
+antialiased = true
 
 [node name="SphereOfInfluence" type="Line2D" parent="."]
 width = 2.0

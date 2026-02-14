@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
-using Godot;
 
 namespace Space.Simulation;
 
 using SpaceMath;
+using SpaceMath.Shapes;
 
 public class SimulatedOrbit
 {
@@ -23,6 +23,9 @@ public class SimulatedOrbit
 
     public SVector2 Apoapsis => OrbitEllipse.RightTip;
     public SVector2 Periapsis => OrbitEllipse.LeftTip;
+    
+    public int NumPoints { get; private set; }
+    public int NumArcs  { get; private set; }
 
     private double initialTime;
     private double initialTimeToPeriapsis;
@@ -97,13 +100,22 @@ public class SimulatedOrbit
         //GD.Print($"h {h}");
         //GD.Print($"e {e}");
         //GD.Print($"F2 {F2}");
-        
+
         return new(SVector2.Zero, F2, a);
     }
 
-    public SVector2[] GetPoints()
+    public List<SVector2[]> GetPoints(double epsilon, BoundingBox bounds)
     {
-        return OrbitEllipse.GetPoints(100);
+        var arcs = OrbitEllipse.GetPointsInBounds(epsilon, bounds);
+
+        NumArcs = arcs?.Count ?? 0;
+        NumPoints = 0;
+        foreach (var arc in arcs ?? [])
+        {
+            NumPoints += arc.Length;
+        }
+        
+        return arcs;
     }
 
     public bool IsBeforePeriapsis(double time)

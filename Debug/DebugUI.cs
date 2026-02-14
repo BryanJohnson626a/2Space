@@ -9,6 +9,8 @@ using Simulation.SpaceMath;
 
 public partial class DebugUI : Control
 {
+    public static DebugUI Instance { get; private set; }
+    
     public double TextRefreshRate = 1 / 12.0;
 
     private RichTextLabel debugText;
@@ -23,6 +25,13 @@ public partial class DebugUI : Control
 
     public override void _Ready()
     {
+        if (Instance != null)
+        {
+            throw new Exception("DebugUI is already initialized!");
+        }
+
+        Instance = this;
+        
         debugText = GetNode<RichTextLabel>("DebugText");
         if (debugText == null)
         {
@@ -36,8 +45,6 @@ public partial class DebugUI : Control
 
     public override void _Process(double delta)
     {
-        base._Process(delta);
-
         textRefreshTimer += delta;
         if (textRefreshTimer > TextRefreshRate)
         {
@@ -57,16 +64,17 @@ public partial class DebugUI : Control
         s += $"FPS: {Math.Round(Engine.GetFramesPerSecond(), 2)}\n";
         s += $"Time Elapsed: {TimeString(SolarSystem.CurrentTime)}\n";
         s += $"Timewarp: {space.TimeWarpLevels[space.TimeWarpLevel]}x\n";
+        s += $"Zoom: {space.MainCamera.Zoom}x\n";
         s += $"\n";
 
         if (Ship != null)
         {
-            //s += $"Altitude: {DistanceString(Ship.Altitude)}\n";
-            //s += $"Speed: {SpeedString(Ship.RelativeVelocityMagnitude())}\n";
-            //s += $"Rotation: {Math.Round(Ship.AbsoluteRotationVelocity, 2)} rad/s\n";
-            //s += $"Heading: {Math.Round(Ship.AbsoluteRotation, 2)} rad\n";
-            //s += $"Influencing Body: {Ship.NearestBody.Name}\n";
-            //s += $"\n";
+            s += $"Altitude: {DistanceString(Ship.Altitude)}\n";
+            s += $"Speed: {SpeedString(Ship.RelativeVelocityMagnitude())}\n";
+            s += $"Rotation: {Math.Round(Ship.AbsoluteRotationVelocity, 2)} rad/s\n";
+            s += $"Heading: {Math.Round(Ship.AbsoluteRotation, 2)} rad\n";
+            s += $"Influencing Body: {Ship.NearestBody.Name}\n";
+            s += $"\n";
             
             //s += $"Absolute Speed: {SpeedString(Ship.AbsoluteVelocity.Length())}\n";
             //s += $"Moon Speed: {SpeedString(moon.AbsoluteVelocity.Length())}\n";
@@ -84,12 +92,14 @@ public partial class DebugUI : Control
             if (orbit != null)
             {
                 SVector2 orbitError = orbit.RelativePositionAtTime(time) - Ship.RelativePosition;
-                s += $"Apoapsis: {DistanceString(Ship.NearestBody.GetAltitude(orbit.Apoapsis))}\n";
-                s += $"Periapsis: {DistanceString(Ship.NearestBody.GetAltitude(orbit.Periapsis))}\n";
-                s += $"Time to Apoapsis: {TimeString(orbit.TimeToApoapsisAt(time))}\n";
-                s += $"Time to Periapsis: {TimeString(orbit.TimeToPeriapsisAt(time))}\n";
+                //s += $"Apoapsis: {DistanceString(Ship.NearestBody.GetAltitude(orbit.Apoapsis))}\n";
+                //s += $"Periapsis: {DistanceString(Ship.NearestBody.GetAltitude(orbit.Periapsis))}\n";
+                //s += $"Time to Apoapsis: {TimeString(orbit.TimeToApoapsisAt(time))}\n";
+                //s += $"Time to Periapsis: {TimeString(orbit.TimeToPeriapsisAt(time))}\n";
                 //s += $"Orbit Error: {DistanceString(orbitError.Length())}\n";
-                s += $"\n";
+                s += $"Orbit Ellipse Points: {orbit.NumPoints}\n";
+                s += $"Orbit Ellipse Arcs: {orbit.NumArcs}\n";
+                //s += $"\n";
             }
 
             //if (trajectory != null)
@@ -101,22 +111,22 @@ public partial class DebugUI : Control
             
             var mouseScreenPosition = Input.Instance.CurrentState.MousePosition;
             //var mouseDelta = Input.Instance.CurrentState.MouseDelta;
-            var mouseAbsolutePosition = space.Camera.CameraPointToSpace(mouseScreenPosition);
-            s += $"Mouse Absolute X: {DistanceString(mouseAbsolutePosition.X)}\n";
-            s += $"Mouse Absolute Y: {DistanceString(mouseAbsolutePosition.Y)}\n";
-            s += $"Mouse Screen X: {mouseScreenPosition.X} px\n";
-            s += $"Mouse Screen Y: {mouseScreenPosition.Y} px\n";
-            //s += $"Body Near Mouse: {space.SimulationManager.SolarSystem.GetInfluencingBody(mouseInSpace).Name}\n";
-            //s += $"Mouse Distance: {DistanceString(mouseInSpace.Length())}\n";
+            var mouseAbsolutePosition = space.MainCamera.CameraPositionToSpace(mouseScreenPosition);
+            //s += $"Mouse Absolute X: {DistanceString(mouseAbsolutePosition.X)}\n";
+            //s += $"Mouse Absolute Y: {DistanceString(mouseAbsolutePosition.Y)}\n";
+            //s += $"Mouse Screen X: {mouseScreenPosition.X} px\n";
+            //s += $"Mouse Screen Y: {mouseScreenPosition.Y} px\n";
+            //s += $"Body Near Mouse: {SolarSystem.GetInfluencingBody(mouseAbsolutePosition).Name}\n";
+            //s += $"Mouse Distance: {DistanceString(mouseAbsolutePosition.Length())}\n";
             //s += $"Mouse Screen Delta: {mouseDelta.Length()}\n";
             s += $"\n";
             
-            var camPos = space.Camera.AbsolutePosition;
-            var camRel = space.Camera.RelativePosition;
-            var delAbs = space.Camera.panSpaceDelta;
-            var delScr = space.Camera.panScreenDelta;
-            var spaceBounds = space.Camera.SpaceBounds;
-            var screenBounds = space.Camera.ScreenBounds;
+            var camPos = space.MainCamera.SpacePosition;
+            var camRel = space.MainCamera.RelativePosition;
+            var delAbs = space.MainCamera.panSpaceDelta;
+            var delScr = space.MainCamera.panScreenDelta;
+            var spaceBounds = space.MainCamera.SpaceBounds;
+            var screenBounds = space.MainCamera.ScreenBounds;
             
             //s += $"Camera Position X: {DistanceString(camPos.X)}\n";
             //s += $"Camera Position Y: {DistanceString(camPos.Y)}\n";
@@ -126,12 +136,12 @@ public partial class DebugUI : Control
             //s += $"Camera Space Delta Y: {DistanceString(delAbs.Y)}\n";
             //s += $"Camera Screen Delta X: {DistanceString(delScr.X)}\n";
             //s += $"Camera Screen Delta Y: {DistanceString(delScr.Y)}\n";
-            //s += $"Camera Space Bounds Center X: {DistanceString(spaceBounds.Center.X)}\n";
-            //s += $"Camera Space Bounds Center Y: {DistanceString(spaceBounds.Center.Y)}\n";
+            //s += $"Camera Space Bounds Position X: {DistanceString(spaceBounds.Position.X)}\n";
+            //s += $"Camera Space Bounds Position Y: {DistanceString(spaceBounds.Position.Y)}\n";
             //s += $"Camera Space Bounds Size X: {DistanceString(spaceBounds.Size.X)}\n";
             //s += $"Camera Space Bounds Size Y: {DistanceString(spaceBounds.Size.Y)}\n";
-            //s += $"Camera Screen Bounds Center X: {screenBounds.Position.X} px\n";
-            //s += $"Camera Screen Bounds Center Y: {screenBounds.Position.Y} px\n";
+            //s += $"Camera Screen Bounds Position X: {screenBounds.Position.X} px\n";
+            //s += $"Camera Screen Bounds Position Y: {screenBounds.Position.Y} px\n";
             //s += $"Camera Screen Bounds Size X: {screenBounds.Size.X} px\n";
             //s += $"Camera Screen Bounds Size Y: {screenBounds.Size.Y} px\n";
             //s += $"\n";
@@ -140,13 +150,13 @@ public partial class DebugUI : Control
         debugText.Text = s;
     }
 
-    private string NumberString(double number)
+    public static string NumberString(double number)
     {
         return string.Format("{0:#,0.00}", number);
     }
 
     // Writes a distance in meters as a string with appropriate units.
-    private string DistanceString(double distance)
+    public static string DistanceString(double distance)
     {
         double abs = Math.Abs(distance);
         if (abs < Units.Millimeter)
@@ -173,19 +183,19 @@ public partial class DebugUI : Control
     }
 
     // Writes a speed in meters per second as a string with appropriate units.
-    private string SpeedString(double speed)
+    public static string SpeedString(double speed)
     {
         return DistanceString(speed) + "/s";
     }
 
     // Writes a speed in meters per second as a string with appropriate units.
-    private string AccelerationString(double acceleration)
+    public static string AccelerationString(double acceleration)
     {
         return SpeedString(acceleration) + "^2";
     }
 
     // Writes a time in seconds as a string with appropriate units.
-    private string TimeString(double time)
+    public static string TimeString(double time)
     {
         double abs = Math.Abs(time);
         int years = (int)(abs / Units.Year);
