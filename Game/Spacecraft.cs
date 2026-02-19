@@ -9,7 +9,7 @@ using Simulation.SpaceMath;
 public partial class Spacecraft : RigidBody2D
 {
     public TrajectoryVisual ShipTrajectory;
-    
+
     public DynamicStellarObject shipState { get; private set; }
 
     private double engineThrust = 15;
@@ -23,6 +23,7 @@ public partial class Spacecraft : RigidBody2D
     private Polygon2D thrusterUpTrail;
 
     private bool updateOrbit;
+
     public override void _Ready()
     {
         base._Ready();
@@ -40,8 +41,8 @@ public partial class Spacecraft : RigidBody2D
         thrusterLeftTrail.Visible = false;
         thrusterRightTrail.Visible = false;
         thrusterUpTrail.Visible = false;
-        
-        ShipTrajectory =  GetNode<TrajectoryVisual>("ShipTrajectory");
+
+        ShipTrajectory = GetNode<TrajectoryVisual>("ShipTrajectory");
         ArgumentNullException.ThrowIfNull(ShipTrajectory);
 
         GD.Print("Spacecraft Ready!");
@@ -51,9 +52,9 @@ public partial class Spacecraft : RigidBody2D
     {
         shipState = new(sim.SolarSystem);
         sim.AddDynamicObject(shipState);
-        
+
         ShipTrajectory.Initialize(shipState, sim.SolarSystem.CurrentTime);
-        
+
         GD.Print("Spacecraft Initialized!");
     }
 
@@ -70,7 +71,7 @@ public partial class Spacecraft : RigidBody2D
             ShipTrajectory.UpdateConditions(shipState, time);
             updateOrbit = false;
         }
-        
+
         QueueRedraw();
     }
 
@@ -162,7 +163,7 @@ public partial class Spacecraft : RigidBody2D
         }
 
         // If thrust was applied, the orbit will need to be updated.
-        updateOrbit = shipState.ForceVector != SVector2.Zero || updateOrbit;
+        updateOrbit = updateOrbit || shipState.ForceVector != SVector2.Zero;
     }
 
     public void PlaceInOrbit(StellarBody body, double distance, Angle rotation, double speed)
@@ -174,7 +175,7 @@ public partial class Spacecraft : RigidBody2D
         shipState.SetVelocity(body.AbsoluteVelocity + relativeVelocity);
         shipState.SetPosition(body.AbsolutePosition + relativePosition);
 
-        // Lots has changed, so the orbit will need to be updated.
+        // State has changed, so the orbit will need to be updated.
         updateOrbit = true;
     }
 }

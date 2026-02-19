@@ -100,7 +100,7 @@ public partial class Camera : Node2D
 
     public bool IsInCamera(Simulation.StellarBody body)
     {
-        return IsInCamera(body.AbsolutePosition, body.SurfaceRadius);
+        return IsInCamera(body.AbsolutePosition, body.InfluenceRadius);
     }
 
     public bool IsInCamera(SVector2 position)
@@ -132,10 +132,10 @@ public partial class Camera : Node2D
         return (Vector2)(spaceVector * Zoom);
     }
 
-    public Vector2[] SpaceVectorsToCamera(SVector2[] spacePoints)
+    public Vector2[] SpaceVectorsToCamera(List<SVector2> spacePoints)
     {
-        Vector2[] screenPoints = new Vector2[spacePoints.Length];
-        for (int i = 0; i < spacePoints.Length; i++)
+        Vector2[] screenPoints = new Vector2[spacePoints.Count];
+        for (int i = 0; i < spacePoints.Count; i++)
         {
             screenPoints[i] = SpaceVectorToCamera(spacePoints[i]);
         }
@@ -176,6 +176,17 @@ public partial class Camera : Node2D
         }
 
         return spacePoints;
+    }
+
+    public Vector2[] SpacePositionsToCamera(List<SVector2> points)
+    {
+        Vector2[] screenPoints = new Vector2[points.Count];
+        for (int i = 0; i < points.Count; i++)
+        {
+            screenPoints[i] = SpacePositionToCamera(points[i]);
+        }
+
+        return screenPoints;
     }
 
     public BoundingBox CameraRectToSpace(Rect2 screenRect)

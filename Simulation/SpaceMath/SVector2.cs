@@ -57,6 +57,7 @@ public record struct SVector2
         return Math.Sqrt(Squared());
     }
 
+    // Returns a unit vector with the same direction as this vector.
     public SVector2 Normalized()
     {
         double length = Math.Sqrt(Squared());
@@ -133,5 +134,12 @@ public record struct SVector2
             end + arrowRight,
             end
         ];
+    }
+
+    // Returns a unit vector pointing to the right.
+    // If an angle is given, it will be rotated counter-clockwise by that amount.
+    public static SVector2 UnitVector(Angle angle = default)
+    {
+        return new(Math.Cos(angle), Math.Sin(angle));
     }
 }

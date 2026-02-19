@@ -10,8 +10,8 @@ using Simulation.SpaceMath.Shapes;
 public partial class Planet : Node2D
 {
     public StellarBody StellarObject { get; private set; }
-    public Polygon2D PlanetSurface { get; private set; }
-    public Line2D SphereOfInfluence { get; private set; }
+    public Polygon2D PlanetSurfaceLine { get; private set; }
+    public Line2D SphereOfInfluenceLine { get; private set; }
 
     private Circle surfaceCircle;
     private Circle influenceCircle;
@@ -26,19 +26,14 @@ public partial class Planet : Node2D
         StellarObject = stellarObject;
         Name = stellarObject.Name;
 
-        PlanetSurface = GetNode<Polygon2D>("PlanetSurface");
-        ArgumentNullException.ThrowIfNull(PlanetSurface);
-        SphereOfInfluence = GetNode<Line2D>("SphereOfInfluence");
-        ArgumentNullException.ThrowIfNull(SphereOfInfluence);
+        PlanetSurfaceLine = GetNode<Polygon2D>("PlanetSurface");
+        ArgumentNullException.ThrowIfNull(PlanetSurfaceLine);
+        SphereOfInfluenceLine = GetNode<Line2D>("SphereOfInfluence");
+        ArgumentNullException.ThrowIfNull(SphereOfInfluenceLine);
 
-        surfaceCircle = new Circle(SVector2.Zero, StellarObject.SurfaceRadius);
+        surfaceCircle = Circle.Build(StellarObject.SurfaceRadius);
 
-        if (Double.IsFinite(StellarObject.InfluenceRadius))
-        {
-            influenceCircle = new Circle(SVector2.Zero, StellarObject.InfluenceRadius);
-
-            influenceCircle.Color = surfaceCircle.Color * 0.7f;
-        }
+        influenceCircle = Circle.Build(StellarObject.InfluenceRadius);
     }
 
     public void Update(Camera camera)
@@ -58,18 +53,27 @@ public partial class Planet : Node2D
 
     private void UpdateSurface(Camera camera)
     {
-        var spacePoints = surfaceCircle.GetPointsEpsilon(camera.CameraDistanceToSpace(1));
-        var screenPoints = camera.SpaceVectorsToCamera(spacePoints);
-        PlanetSurface.SetPolygon(screenPoints);
+        if (camera.IsInCamera(StellarObject.AbsolutePosition, StellarObject.SurfaceRadius))
+        {
+            var spacePoints = surfaceCircle.GetPoints(camera.CameraDistanceToSpace(1));
+            var screenPoints = camera.SpaceVectorsToCamera(spacePoints);
+            PlanetSurfaceLine.SetPolygon(screenPoints);
+            PlanetSurfaceLine.Show();
+        }
+        else
+        {
+            PlanetSurfaceLine.Hide();
+        }
     }
 
     private void UpdateSphereOfInfluence(Camera camera)
     {
-        if (influenceCircle != null)
+        if (influenceCircle.Valid)
         {
-            var spacePoints = influenceCircle.GetPoints(100);
+            var screenPixel = camera.CameraDistanceToSpace(1);
+            var spacePoints = influenceCircle.GetPoints(screenPixel);
             var screenPoints = camera.SpaceVectorsToCamera(spacePoints);
-            SphereOfInfluence.SetPoints(screenPoints);
+            SphereOfInfluenceLine.SetPoints(screenPoints);
         }
     }
 }

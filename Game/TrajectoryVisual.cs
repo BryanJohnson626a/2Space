@@ -14,6 +14,7 @@ public partial class TrajectoryVisual : Node2D
     [Export] public Color OrbitLineColor = Colors.Aqua;
 
     public SimulatedOrbit Orbit;
+    private PatchedConics testConic;
     //private SimulatedTrajectory trajectory;
     //private DynamicStellarObject simulatedObject;
 
@@ -28,8 +29,6 @@ public partial class TrajectoryVisual : Node2D
 
     public void Initialize(DynamicStellarObject state, double time)
     {
-        Orbit = new SimulatedOrbit();
-        //trajectory = new SimulatedTrajectory();
         UpdateConditions(state, time);
     }
 
@@ -37,8 +36,8 @@ public partial class TrajectoryVisual : Node2D
     public void UpdateConditions(DynamicStellarObject newState, double time)
     {
         referenceFrame = newState.NearestBody;
-        Orbit.Initialize(newState, newState.NearestBody, time);
-        //trajectory.Initialize(newState);
+        Orbit = SimulatedOrbit.BuildOrbit(newState, newState.NearestBody, time);
+        testConic = new PatchedConics(newState, time);
     }
 
     // Update the object for drawing on the next frame.
@@ -47,10 +46,9 @@ public partial class TrajectoryVisual : Node2D
         //periapsis.Position = camera.SpaceToCamera(orbit.Periapsis);
         //apoapsis.Position = camera.SpaceToCamera(orbit.Apoapsis);
 
-        BoundingBox relativeBounds = camera.SpaceBounds;
-        relativeBounds.Position -= referenceFrame.AbsolutePosition;
+        BoundingBox relativeBounds = camera.SpaceBounds with { Position = camera.SpaceBounds.Position - referenceFrame.AbsolutePosition };
 
-        List<SVector2[]> arcs = Orbit.GetPoints(camera.CameraDistanceToSpace(1), relativeBounds);
+        var arcs = Orbit.GetPoints(camera.CameraDistanceToSpace(1), relativeBounds);
 
         if (arcs != null)
         {
@@ -65,7 +63,7 @@ public partial class TrajectoryVisual : Node2D
 
             for (int i = 0; i < arcs.Count; i++)
             {
-                if (arcs[i].Length > 1)
+                if (arcs[i].Count > 1)
                 {
                     Vector2[] screenPoints = camera.SpaceVectorsToCamera(arcs[i]);
                     orbitArcs[i].SetPoints(screenPoints);
@@ -80,6 +78,13 @@ public partial class TrajectoryVisual : Node2D
             for (int i = arcs.Count; i < orbitArcs.Count; i++)
             {
                 orbitArcs[i].SetVisible(false);
+            }
+        }
+        else
+        {
+            foreach (Line2D arc in orbitArcs)
+            {
+                arc.SetVisible(false);
             }
         }
     }

@@ -6,13 +6,16 @@ using SpaceMath;
 
 public class DynamicStellarObject : StellarObject
 {
+    // Stored state variables
+    
     public SolarSystem SolarSystem { get; private set; }
     public SVector2 ForceVector;
     public double RotationForce;
-    
     public StellarBody NearestBody { get; private set; }
-    public double Altitude => NearestBody.GetAltitude(AbsolutePosition);
     
+    // Derived state variables
+    
+    public double Altitude => NearestBody.GetAltitude(AbsolutePosition);
     public SVector2 RelativePosition => AbsolutePosition - NearestBody.AbsolutePosition;
     public SVector2 RelativeVelocity => AbsoluteVelocity - NearestBody.AbsoluteVelocity;
     public SVector2 RelativeUp => (AbsolutePosition - NearestBody.AbsolutePosition).Normalized();

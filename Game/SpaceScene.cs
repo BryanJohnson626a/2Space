@@ -5,6 +5,7 @@ using System.Collections.Generic;
 namespace Space.Game;
 
 using Simulation;
+using Simulation.SpaceMath;
 using Simulation.SpaceMath.Shapes;
 
 public partial class SpaceScene : CanvasLayer

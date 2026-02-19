@@ -7,31 +7,18 @@ namespace Space.Simulation.SpaceMath.Shapes;
 using Game;
 
 
-public class Polygon : Shape
+public readonly struct Polygon : IShape
 {
-    public SVector2[] Vertices;
-    protected override double drawRadius => furthestPoint;
-    protected override int drawResolution => Vertices.Length;
-    protected override bool drawFill => false;
+    // An arbitrary point along the line.
+    public SVector2 Center => Centroid();
+    public double Radius => GetRadius();
+    public bool Valid { get; init; }
+    
+    public List<SVector2> Vertices { get; init; }
 
-    private double furthestPoint;
-
-    public override SVector2 Center
+    public double GetRadius()
     {
-        get => Centroid();
-        set => Shift(value - Center);
-    }
-
-    public Polygon(SVector2[] vertices)
-    {
-        if (vertices.Length < 3)
-        {
-            throw new ArgumentException("A polygon must have at least 3 vertices.");
-        }
-
-        Vertices = vertices;
-
-        furthestPoint = 0;
+        double furthestPoint = 0;
         foreach (SVector2 vertex in Vertices)
         {
             double distanceFromCenter = (vertex - Center).Length();
@@ -40,6 +27,19 @@ public class Polygon : Shape
                 furthestPoint = distanceFromCenter;
             }
         }
+        return furthestPoint;
+    }
+
+    public Polygon(List<SVector2> vertices)
+    {
+        Vertices = vertices;
+        
+        if (vertices.Count < 3)
+        {
+            Valid = false;
+        }
+
+        Valid = true;
     }
 
     public SVector2 Centroid()
@@ -47,38 +47,15 @@ public class Polygon : Shape
         throw new NotImplementedException();
     }
 
-    public void Shift(SVector2 shift)
-    {
-        for (int i = 0; i < Vertices.Length; i++)
-        {
-            Vertices[i] += shift;
-        }
-    }
+    public List<SVector2> GetPoints(double epsilon) => [..Vertices, Vertices[0]];
 
-    public override bool Contains(SVector2 point)
+    public bool Contains(SVector2 point)
     {
         throw new NotImplementedException();
     }
 
-    public override bool Contains(SVector2 point, double radius)
+    public bool Contains(SVector2 point, double radius)
     {
         throw new NotImplementedException();
-    }
-
-    public override SVector2[] GetPoints(int resolution)
-    {
-        throw new NotImplementedException();
-    }
-
-    protected override Vector2[] GetDrawPoints(Camera camera, int resolution)
-    {
-        Vector2[] points = new Vector2[Vertices.Length + 1];
-        for (int i = 0; i < Vertices.Length; i++)
-        {
-            points[i] = camera.SpacePositionToCamera(Vertices[i]);
-        }
-
-        points[^1] = camera.SpacePositionToCamera(Vertices[0]);
-        return points;
     }
 }

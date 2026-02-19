@@ -6,64 +6,59 @@ namespace Space.Simulation;
 using SpaceMath;
 using SpaceMath.Shapes;
 
-public class SimulatedOrbit
+public readonly struct SimulatedOrbit
 {
-    // The ellipse that traces the path of the orbit.
+    // The Ellipse that traces the path of the orbit.
     // Calculated using Kepler's equations.
     // Coordinates are relative
-    private Ellipse OrbitEllipse;
-
-    private double periodPart;
-    public double Period { get; private set; }
-    public double Eccentricity { get; private set; }
-    public double PeriapsisAngle => OrbitEllipse.Rotation;
-
-    // The position of the center of the orbital ellipse relative to the orbited body.
-    //public SVector2 OrbitCenter;
-
-    public SVector2 Apoapsis => OrbitEllipse.RightTip;
-    public SVector2 Periapsis => OrbitEllipse.LeftTip;
+    public required Ellipse Ellipse { get; init; }
+    public required double Period { get; init; }
+    public required double InitialTime { get; init; }
+    public required double InitialTimeToPeriapsis { get; init; }
+    public required double InitialTimeToApoapsis { get; init; }
+    public required double InitialMeanAnomaly { get; init; }
+    public required double MeanAngularMotion { get; init; }
     
-    public int NumPoints { get; private set; }
-    public int NumArcs  { get; private set; }
+    public SVector2 Apoapsis => Ellipse.RightTip;
+    public SVector2 Periapsis => Ellipse.LeftTip;
+    public double ApoapsisDistance => Ellipse.SemiMajorAxis + Ellipse.LinearEccentricity;
+    public double PeriapsisDistance => Ellipse.SemiMajorAxis - Ellipse.LinearEccentricity;
 
-    private double initialTime;
-    private double initialTimeToPeriapsis;
-    private double initialTimeToApoapsis;
-    private double initialMeanAnomaly;
-    private double meanAngularMotion;
-
-    public void Initialize(DynamicStellarObject orbitingObject, StellarBody orbitedBody, double time)
+    // Predict the orbit of a given object around a given body at a given time.
+    public static SimulatedOrbit BuildOrbit(DynamicStellarObject orbitingObject, StellarBody orbitedBody, double time)
     {
-        initialTime = time;
-
-        OrbitEllipse = BuildEllipse(
+        Ellipse ellipse = BuildEllipse(
             orbitingObject.RelativePosition,
             orbitingObject.RelativeVelocity,
             orbitedBody.GravitationalParameter
         );
 
-        periodPart = Math.Sqrt(OrbitEllipse.SemiMajorAxis * OrbitEllipse.SemiMajorAxis * OrbitEllipse.SemiMajorAxis /
-                               orbitedBody.GravitationalParameter);
-        Period = Math.Tau * periodPart;
-        meanAngularMotion = 1 / periodPart;
+        double period = Math.Tau * Math.Sqrt(ellipse.SemiMajorAxis * ellipse.SemiMajorAxis * ellipse.SemiMajorAxis / orbitedBody.GravitationalParameter);
+        double meanAngularMotion = Math.Tau / period;
 
-        double a = OrbitEllipse.SemiMinorAxis / OrbitEllipse.SemiMajorAxis;
-        Eccentricity = Math.Sqrt(1 - a * a);
-
-        SVector2 centerToCraftRelative = orbitingObject.RelativePosition.Rotated(PeriapsisAngle);
+        SVector2 centerToCraftRelative = orbitingObject.RelativePosition.Rotated(ellipse.Rotation);
         bool beforePeriapsis = centerToCraftRelative.Y < 0;
-        double eccentricAnomaly = Math.Acos(centerToCraftRelative.X / OrbitEllipse.SemiMajorAxis);
+        double eccentricAnomaly = Math.Acos(centerToCraftRelative.X / ellipse.SemiMajorAxis);
 
-        initialMeanAnomaly = eccentricAnomaly - Eccentricity * Math.Sin(eccentricAnomaly);
-
+        double initialMeanAnomaly = eccentricAnomaly - ellipse.Eccentricity * Math.Sin(eccentricAnomaly);
         double initialTimeFromPeriapsis = initialMeanAnomaly / meanAngularMotion;
 
-        initialTimeToPeriapsis = beforePeriapsis ? initialTimeFromPeriapsis : Period - initialTimeFromPeriapsis;
-        initialTimeToApoapsis = initialTimeToPeriapsis + Period / 2;
+        double initialTimeToPeriapsis = beforePeriapsis ? initialTimeFromPeriapsis : period - initialTimeFromPeriapsis;
+        double initialTimeToApoapsis = initialTimeToPeriapsis + period / 2;
+
+        return new SimulatedOrbit
+        {
+            Ellipse = ellipse,
+            Period = period,
+            InitialTime = time,
+            InitialTimeToPeriapsis = initialTimeToPeriapsis,
+            InitialTimeToApoapsis = initialTimeToApoapsis,
+            InitialMeanAnomaly = initialMeanAnomaly,
+            MeanAngularMotion = meanAngularMotion
+        };
     }
 
-    // Build the orbital ellipse using Kepler's equations.
+    // Build the orbital Ellipse using Kepler's equations.
     // https://en.wikipedia.org/wiki/Elliptic_orbit#From_Initial_Position_and_Velocity
     // r = Initial position relative to the center of mass.
     // v = Initial velocity relative to the center of mass.
@@ -101,21 +96,12 @@ public class SimulatedOrbit
         //GD.Print($"e {e}");
         //GD.Print($"F2 {F2}");
 
-        return new(SVector2.Zero, F2, a);
+        return Ellipse.Build(SVector2.Zero, F2, a);
     }
 
-    public List<SVector2[]> GetPoints(double epsilon, BoundingBox bounds)
+    public List<List<SVector2>> GetPoints(double epsilon, BoundingBox bounds)
     {
-        var arcs = OrbitEllipse.GetPointsInBounds(epsilon, bounds);
-
-        NumArcs = arcs?.Count ?? 0;
-        NumPoints = 0;
-        foreach (var arc in arcs ?? [])
-        {
-            NumPoints += arc.Length;
-        }
-        
-        return arcs;
+        return Ellipse.GetPointsInBounds(epsilon, bounds);
     }
 
     public bool IsBeforePeriapsis(double time)
@@ -130,14 +116,14 @@ public class SimulatedOrbit
 
     public double TimeToApoapsisAt(double time)
     {
-        double elapsedTime = time - initialTime;
-        return Utilities.Modulus(initialTimeToApoapsis - elapsedTime, Period);
+        double elapsedTime = time - InitialTime;
+        return Utilities.Modulus(InitialTimeToApoapsis - elapsedTime, Period);
     }
 
     public double TimeToPeriapsisAt(double time)
     {
-        double elapsedTime = time - initialTime;
-        return Utilities.Modulus(initialTimeToPeriapsis - elapsedTime, Period);
+        double elapsedTime = time - InitialTime;
+        return Utilities.Modulus(InitialTimeToPeriapsis - elapsedTime, Period);
     }
 
     // Gives the position of the orbiting object at a given time.
@@ -148,8 +134,8 @@ public class SimulatedOrbit
 
     public Angle MeanAnomalyAtTime(double time)
     {
-        double elapsedTime = time - initialTime;
-        return initialMeanAnomaly + elapsedTime * meanAngularMotion;
+        double elapsedTime = time - InitialTime;
+        return InitialMeanAnomaly + elapsedTime * MeanAngularMotion;
     }
 
     public Angle EccentricAnomalyAtTime(double time)
@@ -160,12 +146,12 @@ public class SimulatedOrbit
 
     private double EccentricFromMeanFunction(double eccentricAnomaly, double meanAnomaly)
     {
-        return eccentricAnomaly - Eccentricity * Math.Sin(eccentricAnomaly) - meanAnomaly;
+        return eccentricAnomaly - Ellipse.Eccentricity * Math.Sin(eccentricAnomaly) - meanAnomaly;
     }
 
     private double EccentricFromMeanDerivative(double eccentricAnomaly)
     {
-        return 1 - Eccentricity * Math.Cos(eccentricAnomaly);
+        return 1 - Ellipse.Eccentricity * Math.Cos(eccentricAnomaly);
     }
 
     private double NewtonSolve(double estimate, double meanAnomaly, Func<double, double, double> function,
@@ -188,17 +174,17 @@ public class SimulatedOrbit
     {
         // https://en.wikipedia.org/wiki/Eccentric_anomaly
         SVector2 relativePosition = new(
-            OrbitEllipse.SemiMajorAxis * Math.Cos(eccentricAnomaly) - OrbitEllipse.FocusDistance,
-            OrbitEllipse.SemiMinorAxis * Math.Sin(eccentricAnomaly)
+            Ellipse.SemiMajorAxis * Math.Cos(eccentricAnomaly) - Ellipse.LinearEccentricity,
+            Ellipse.SemiMinorAxis * Math.Sin(eccentricAnomaly)
         );
 
-        return relativePosition.Rotated(-PeriapsisAngle);
+        return relativePosition.Rotated(Ellipse.Rotation + Math.PI);
     }
 
     public double TrueAnomalyAtTime(double time)
     {
         double M = MeanAnomalyAtTime(time);
-        double e = Eccentricity;
+        double e = Ellipse.Eccentricity;
         double e2 = e * e;
         double e3 = e2 * e;
 
@@ -216,20 +202,20 @@ public class SimulatedOrbit
     {
         // Get the distance from the orbited body using the radius formula.
         // https://en.wikipedia.org/wiki/True_anomaly#Radius_from_true_anomaly
-        double distance = OrbitEllipse.SemiMajorAxis * (1 - Eccentricity * Eccentricity) /
-                          (1 + Eccentricity * Math.Cos(trueAnomaly));
+        double distance = Ellipse.SemiMajorAxis * (1 - Ellipse.Eccentricity * Ellipse.Eccentricity) /
+                          (1 + Ellipse.Eccentricity * Math.Cos(trueAnomaly));
 
         SVector2 relativePosition = new(distance * Math.Cos(trueAnomaly), distance * Math.Sin(trueAnomaly));
 
-        return relativePosition.Rotated(-PeriapsisAngle);
+        return relativePosition.Rotated(-Ellipse.Rotation);
     }
 
     public SVector2 PositionFromMeanAnomaly(Angle meanAnomaly)
     {
-        double e = Eccentricity;
+        double e = Ellipse.Eccentricity;
         double e2 = e * e;
 
-        double distance = OrbitEllipse.SemiMajorAxis * (1 - e2) / (1 + e * Math.Cos(meanAnomaly));
+        double distance = Ellipse.SemiMajorAxis * (1 - e2) / (1 + e * Math.Cos(meanAnomaly));
 
         SVector2 relativePosition = new(distance * Math.Cos(meanAnomaly), distance * Math.Sin(meanAnomaly));
         //if (meanAnomaly < 0)
@@ -237,6 +223,6 @@ public class SimulatedOrbit
         //    relativePosition.Y *= -1;
         //}
 
-        return relativePosition.Rotated(-PeriapsisAngle);
+        return relativePosition.Rotated(-Ellipse.Rotation);
     }
 }

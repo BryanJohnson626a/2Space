@@ -1,63 +1,39 @@
+/*
 using System;
-using Godot;
+using System.Collections.Generic;
 
 namespace Space.Simulation.SpaceMath.Shapes;
 
-using Game;
-
-public class Dot : Shape
+public readonly struct Dot : IShape
 {
-    public override SVector2 Center { get; set; }
-    public float ScreenSize;
-    protected override double drawRadius => 0;
-    protected override int drawResolution => 8;
-    protected override bool drawFill => true;
+    // An arbitrary point along the line.
+    public required SVector2 Center { get; init; }
+    public double Radius => 0;
+    public required bool Valid { get; init; }
 
-    public Dot(float size, Color color = default, SVector2 center = default)
+    public static Dot Build(SVector2 center)
     {
-        ScreenSize = size;
-        Center = center;
-        Color = color;
-    }
-
-    public override bool Contains(SVector2 point)
-    {
-        throw new NotImplementedException();
-    }
-
-    public override bool Contains(SVector2 point, double radius)
-    {
-        throw new NotImplementedException();
-    }
-
-    public override SVector2[] GetPoints(int resolution)
-    {
-        throw new NotImplementedException();
-    }
-
-    protected override Vector2[] GetDrawPoints(Camera camera, int resolution)
-    {
-        if (resolution <= 0)
+        return new Dot
         {
-            throw new ArgumentException("Number of segments must be positive.");
-        }
+            Center = center,
+            Valid = double.IsFinite(center.X) && double.IsFinite(center.Y)
+        };
+    }
 
-        if (resolution > 1000)
-        {
-            throw new ArgumentException("Too many segments.");
-        }
+    public List<SVector2> GetPoints(double epsilon)
+    {
+        Circle dot = Circle.Build(Center, epsilon * 10);
+        return dot.GetPoints(epsilon);
+    }
 
-        Vector2 worldCenter = camera.SpacePositionToCamera(Center);
-        float worldRadius = ScreenSize;
-        Vector2 upVector = Vector2.Up * worldRadius;
-        Vector2[] circlePoints = new Vector2[resolution + 1];
-        for (int i = 0; i < resolution; ++i)
-        {
-            circlePoints[i] = worldCenter + upVector.Rotated((float)i * 2 * Single.Pi / resolution);
-        }
+    public bool Contains(SVector2 point)
+    {
+        throw new InvalidOperationException();
+    }
 
-        circlePoints[resolution] = circlePoints[0];
-
-        return circlePoints;
+    public bool Contains(SVector2 point, double radius)
+    {
+        throw new InvalidOperationException();
     }
 }
+*/

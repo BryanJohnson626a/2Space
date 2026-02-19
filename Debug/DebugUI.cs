@@ -1,5 +1,9 @@
 using System;
+using System.Collections.Generic;
+using System.Drawing;
 using Godot;
+using Space.Simulation.SpaceMath.Shapes;
+using Color = Godot.Color;
 
 namespace Space.Debug;
 
@@ -7,10 +11,10 @@ using Game;
 using Simulation;
 using Simulation.SpaceMath;
 
-public partial class DebugUI : Control
+public partial class DebugUI : CanvasLayer
 {
-    public static DebugUI Instance { get; private set; }
-    
+    private static DebugUI instance;
+
     public double TextRefreshRate = 1 / 12.0;
 
     private RichTextLabel debugText;
@@ -21,22 +25,46 @@ public partial class DebugUI : Control
     private Spacecraft PlayerShipNode => space.PlayerShip;
     private DynamicStellarObject Ship => PlayerShipNode.shipState;
 
+    private Draw debugDraw;
+
     private double textRefreshTimer;
+
+    struct DebugDot
+    {
+        public StellarObject relativeTo;
+        public SVector2 position;
+        public float size;
+        public Color color;
+    }
+
+    struct DebugShape
+    {
+        public StellarObject relativeTo;
+        public IShape shape;
+        public Color color;
+        public bool fill;
+    }
+
+    private Dictionary<string, DebugShape> debugDrawShapes = new();
+    private Dictionary<string, DebugDot> debugDrawDots = new();
 
     public override void _Ready()
     {
-        if (Instance != null)
+        if (instance != null)
         {
             throw new Exception("DebugUI is already initialized!");
         }
 
-        Instance = this;
-        
+        instance = this;
+
         debugText = GetNode<RichTextLabel>("DebugText");
         if (debugText == null)
         {
             throw new Exception("RichTextLabel not found!");
         }
+
+        debugDraw = new Draw();
+        AddChild(debugDraw);
 
         space = GetParent<SpaceScene>();
 
@@ -51,6 +79,64 @@ public partial class DebugUI : Control
             UpdateDebugText();
             textRefreshTimer -= TextRefreshRate;
         }
+
+        if (instance?.space?.MainCamera != null)
+        {
+            foreach (DebugShape dShape in debugDrawShapes.Values)
+            {
+                var adjustedShape = dShape.shape;
+                if (dShape.relativeTo != null)
+                {
+                    //adjustedShape = shape.Shifted(shape.relativeTo.AbsolutePosition);
+                }
+
+                debugDraw.AddShape(adjustedShape, instance.space.MainCamera, dShape.color, dShape.fill);
+            }
+
+            double spaceEpsilon = instance.space.MainCamera.CameraDistanceToSpace(1);
+            foreach (DebugDot dot in debugDrawDots.Values)
+            {
+                var c = dot.relativeTo != null
+                    ? Circle.Build(dot.position + dot.relativeTo.AbsolutePosition, spaceEpsilon * dot.size)
+                    : Circle.Build(dot.position, spaceEpsilon * dot.size);
+
+                debugDraw.AddShape(c, instance.space.MainCamera, dot.color, true);
+            }
+        }
+    }
+
+    // Draw a dot on screen.
+    public static void DrawDebugDot(string ID, SVector2 position, Color color, StellarObject relativeTo = null,
+        float screenSize = 5)
+    {
+        instance.debugDrawDots[ID] = new DebugDot
+        {
+            position = position,
+            color = color,
+            size = screenSize,
+            relativeTo = relativeTo
+        };
+    }
+
+    public static void ClearDebugDot(string ID)
+    {
+        instance.debugDrawDots.Remove(ID);
+    }
+
+    // Draw the shape on screen.
+    public static void DrawDebugShape(string ID, IShape shape, Color color, StellarObject relativeTo = null)
+    {
+        instance.debugDrawShapes[ID] = new DebugShape
+        {
+            shape = shape,
+            color = color,
+            fill = false,
+            relativeTo = relativeTo
+        };
+    }
+    public static void ClearDebugShape(string ID)
+    {
+        instance.debugDrawShapes.Remove(ID);
     }
 
     private void UpdateDebugText()
@@ -58,7 +144,7 @@ public partial class DebugUI : Control
         var sun = SolarSystem.GetBody("Sun");
         var earth = SolarSystem.GetBody("Earth");
         var moon = SolarSystem.GetBody("Moon");
-        
+
         var time = SolarSystem.CurrentTime;
         string s = "";
         s += $"FPS: {Math.Round(Engine.GetFramesPerSecond(), 2)}\n";
@@ -75,13 +161,13 @@ public partial class DebugUI : Control
             s += $"Heading: {Math.Round(Ship.AbsoluteRotation, 2)} rad\n";
             s += $"Influencing Body: {Ship.NearestBody.Name}\n";
             s += $"\n";
-            
+
             //s += $"Absolute Speed: {SpeedString(Ship.AbsoluteVelocity.Length())}\n";
             //s += $"Moon Speed: {SpeedString(moon.AbsoluteVelocity.Length())}\n";
             //s += $"Earth Speed: {SpeedString(earth.AbsoluteVelocity.Length())}\n";
             //s += $"Moon Relative: {SpeedString(moon.AbsoluteVelocity.Length() - earth.AbsoluteVelocity.Length())}\n";
             //s += $"\n";
-            
+
             //s += $"Sun Gravity: {AccelerationString(sun.GravityAtPoint(Ship.AbsolutePosition).Length())}\n";
             //s += $"Earth Gravity: {AccelerationString(earth.GravityAtPoint(Ship.AbsolutePosition).Length())}\n";
             //s += $"Moon Gravity: {AccelerationString(moon.GravityAtPoint(Ship.AbsolutePosition).Length())}\n";
@@ -89,18 +175,15 @@ public partial class DebugUI : Control
             //s += $"\n";
 
             SimulatedOrbit orbit = PlayerShipNode.ShipTrajectory.Orbit;
-            if (orbit != null)
-            {
-                SVector2 orbitError = orbit.RelativePositionAtTime(time) - Ship.RelativePosition;
-                //s += $"Apoapsis: {DistanceString(Ship.NearestBody.GetAltitude(orbit.Apoapsis))}\n";
-                //s += $"Periapsis: {DistanceString(Ship.NearestBody.GetAltitude(orbit.Periapsis))}\n";
-                //s += $"Time to Apoapsis: {TimeString(orbit.TimeToApoapsisAt(time))}\n";
-                //s += $"Time to Periapsis: {TimeString(orbit.TimeToPeriapsisAt(time))}\n";
-                //s += $"Orbit Error: {DistanceString(orbitError.Length())}\n";
-                s += $"Orbit Ellipse Points: {orbit.NumPoints}\n";
-                s += $"Orbit Ellipse Arcs: {orbit.NumArcs}\n";
-                //s += $"\n";
-            }
+            SVector2 orbitError = orbit.RelativePositionAtTime(time) - Ship.RelativePosition;
+            //s += $"Apoapsis: {DistanceString(Ship.NearestBody.GetAltitude(orbit.Apoapsis))}\n";
+            //s += $"Periapsis: {DistanceString(Ship.NearestBody.GetAltitude(orbit.Periapsis))}\n";
+            //s += $"Time to Apoapsis: {TimeString(orbit.TimeToApoapsisAt(time))}\n";
+            //s += $"Time to Periapsis: {TimeString(orbit.TimeToPeriapsisAt(time))}\n";
+            //s += $"Orbit Error: {DistanceString(orbitError.Length())}\n";
+            //s += $"Orbit Ellipse Points: {orbit.NumPoints}\n";
+            //s += $"Orbit Ellipse Arcs: {orbit.NumArcs}\n";
+            //s += $"\n";
 
             //if (trajectory != null)
             //{
@@ -108,9 +191,9 @@ public partial class DebugUI : Control
             //    s += $"Trajectory Error: {DistanceString(trajectoryError.Length())}\n";
             //    s += $"\n";
             //}
-            
+
             var mouseScreenPosition = Input.Instance.CurrentState.MousePosition;
-            //var mouseDelta = Input.Instance.CurrentState.MouseDelta;
+            //var mouseDelta = Input.instance.CurrentState.MouseDelta;
             var mouseAbsolutePosition = space.MainCamera.CameraPositionToSpace(mouseScreenPosition);
             //s += $"Mouse Absolute X: {DistanceString(mouseAbsolutePosition.X)}\n";
             //s += $"Mouse Absolute Y: {DistanceString(mouseAbsolutePosition.Y)}\n";
@@ -120,14 +203,14 @@ public partial class DebugUI : Control
             //s += $"Mouse Distance: {DistanceString(mouseAbsolutePosition.Length())}\n";
             //s += $"Mouse Screen Delta: {mouseDelta.Length()}\n";
             s += $"\n";
-            
+
             var camPos = space.MainCamera.SpacePosition;
             var camRel = space.MainCamera.RelativePosition;
             var delAbs = space.MainCamera.panSpaceDelta;
             var delScr = space.MainCamera.panScreenDelta;
             var spaceBounds = space.MainCamera.SpaceBounds;
             var screenBounds = space.MainCamera.ScreenBounds;
-            
+
             //s += $"Camera Position X: {DistanceString(camPos.X)}\n";
             //s += $"Camera Position Y: {DistanceString(camPos.Y)}\n";
             //s += $"Camera Relative X: {DistanceString(camRel.X)}\n";

@@ -6,61 +6,50 @@ namespace Space.Simulation.SpaceMath.Shapes;
 
 using Game;
 
-public class LineSegment : Shape
+public readonly struct LineSegment : IShape
 {
-    public SVector2 Start;
-    public SVector2 End;
-    protected override double drawRadius => (Start - End).Length();
-    protected override int drawResolution => 2;
-    protected override bool drawFill => false;
+    // An arbitrary point along the line.
+    public SVector2 Center => (Start + End) / 2;
+    public double Radius => Length / 2;
+    public bool Valid { get; init; }
 
-    public override SVector2 Center
-    {
-        get => Midpoint();
-        set => Shift(value - Center);
-    }
 
+    public SVector2 Start { get; init; }
+    public SVector2 End { get; init; }
+
+
+    // The length of the segment.
     public double Length => (End - Start).Length();
+
+    // A unit vector pointing in the direction of the segment.
+    public SVector2 Direction => (End - Start).Normalized();
+
+    // A unit normal vector pointing out of the segment.
     public SVector2 Normal => (End - Start).Normal();
 
     public LineSegment(SVector2 start, SVector2 end)
     {
         Start = start;
         End = end;
+        Valid = true;
     }
 
-    public SVector2 Midpoint()
-    {
-        return (Start + End) * 0.5;
-    }
-
-    public void Shift(SVector2 shift)
-    {
-        Start += shift;
-        End += shift;
-    }
-
-    public override bool Contains(SVector2 point)
+    public bool Contains(SVector2 point)
     {
         throw new NotImplementedException();
     }
 
-    public override bool Contains(SVector2 point, double radius)
+    public bool Contains(SVector2 point, double radius)
     {
         throw new NotImplementedException();
     }
 
-    public override SVector2[] GetPoints(int resolution)
-    {
-        throw new NotImplementedException();
-    }
+    public List<SVector2> GetPoints(double epsilon) => [Start, End];
 
-    protected override Vector2[] GetDrawPoints(Camera camera, int resolution)
+
+    // Returns the infinite line that passes through this segment.
+    public Line InfiniteLine()
     {
-        return
-        [
-            camera.SpacePositionToCamera(Start),
-            camera.SpacePositionToCamera(End)
-        ];
+        return new Line(Start, Direction);
     }
 }
